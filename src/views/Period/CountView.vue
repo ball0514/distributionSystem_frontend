@@ -675,7 +675,7 @@ async function recordEdit() {
     await apiClient.put('/api/records/edit', {
       id: itemEditObject.value.record_id,
       quantity: itemEditObject.value.quantity,
-      status: itemEditObject.value.status === 0 ? 1 : 0,
+      status: Number(itemEditObject.value.quantity) === 0 ? 1 : 0,
     })
 
     statusDialog.value.type = 'success'
