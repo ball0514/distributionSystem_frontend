@@ -18,6 +18,16 @@
     <v-row align="center">
       <v-col cols="8">
         <v-file-input
+          v-model="excelInput"
+          label="xlsx檔"
+          type="file"
+          accept=".xlsx, .xls"
+          @change="handleExcelUpload"
+          hide-details
+        ></v-file-input>
+      </v-col>
+      <v-col cols="8">
+        <v-file-input
           v-model="fileInput"
           label="json檔"
           type="file"
@@ -85,6 +95,163 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import apiClient from '../../api'
+
+declare global {
+  interface XlsxWorkbook {
+    SheetNames: string[]
+    Sheets: Record<string, XlsxWorksheet>
+  }
+
+  interface XlsxWorksheet {
+    [key: string]: unknown
+  }
+
+  interface XlsxParameter {
+    defval: string | number | null
+    blankrows: boolean
+    raw: boolean
+  }
+
+  interface XlsxApi {
+    read(data: Uint8Array, options: { type: 'array' }): XlsxWorkbook
+    utils: {
+      sheet_to_json(worksheet: XlsxWorksheet, parameter: XlsxParameter): unknown[]
+    }
+  }
+
+  interface Window {
+    XLSX: XlsxApi
+  }
+}
+
+// 引入 SheetJS CDN
+const isReady = ref<boolean>(false)
+
+const loadXlsxScript = () => {
+  return new Promise((resolve, reject) => {
+    // 檢查全域是否已存在 XLSX
+    if (window.XLSX) {
+      resolve(window.XLSX)
+      return
+    }
+
+    const script = document.createElement('script')
+    script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+    script.async = true
+    script.onload = () => resolve(window.XLSX)
+    script.onerror = () => reject(new Error('無法載入 XLSX 套件'))
+    document.head.appendChild(script)
+  })
+}
+
+onMounted(async () => {
+  try {
+    await loadXlsxScript()
+    isReady.value = true
+  } catch (error) {
+    console.error(error)
+  }
+})
+
+const excelInput = ref<File | null>(null)
+
+const handleExcelUpload = async (event: Event) => {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+
+  if (!file) return
+
+  // 確保 CDN 已載入完成
+  const XLSX = (window as Window & { XLSX: XlsxApi }).XLSX
+  if (!XLSX) {
+    alert('Excel 解析模組尚未載入完成，請稍後再試！')
+    return
+  }
+
+  try {
+    // 1. 直接將檔案轉為 ArrayBuffer（取代 FileReader）
+    const arrayBuffer = await file.arrayBuffer()
+
+    // 2. 讀取 Excel 活頁簿
+    const workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array' })
+
+    // 3. 取得第一個工作表
+    const firstSheetName = workbook.SheetNames[0]
+    if (!firstSheetName) {
+      throw new Error('找不到有效的工作表')
+    }
+
+    const worksheet = workbook.Sheets[firstSheetName]
+    if (!worksheet) {
+      throw new Error('工作表內容為空')
+    }
+
+    // 4. 將空格轉換成0
+    const cleanData = (data: Record<string, unknown>[]) => {
+      return data.map((row) => {
+        const newRow: Record<string, unknown> = {}
+        for (const [key, value] of Object.entries(row)) {
+          if (typeof value === 'string') {
+            // \s 能匹配半形空白、全形空白 (\u3000) 以及換行符
+            const trimmed = value.trim()
+            newRow[key] = trimmed === '' ? 0 : trimmed // 或 trimmed === '' ? '' : trimmed
+          } else {
+            newRow[key] = value
+          }
+        }
+        return newRow
+      })
+    }
+
+    // 5. 轉換為 JSON 格式
+    const rawJson = XLSX.utils.sheet_to_json(worksheet, {
+      // 1. 指定空白儲存格的預設值（通常設為 null 或 ''）
+      defval: 0,
+
+      // 2. 是否保留完全空白的列（預設為 false，改為 true 會保留空列）
+      blankrows: true,
+
+      // 3. 原樣讀取內容，不自動格式化
+      raw: true,
+    })
+    const finalJson = cleanData(rawJson as Record<string, unknown>[])
+
+    const originalNameWithoutExt = file.name.substring(0, file.name.lastIndexOf('.')) || 'data'
+    const outputFileName = `${originalNameWithoutExt}.json`
+
+    // 6. 觸發下載
+    downloadJsonFile(finalJson, outputFileName)
+  } catch (error) {
+    console.error('Excel 解析失敗：', error)
+    alert('Excel 檔案解析失敗，請確認檔案格式是否正確！')
+  } finally {
+    // 5. 無論成功或失敗都清空 input，讓同一檔案重新選擇時仍能觸發 change 事件
+    target.value = ''
+  }
+}
+
+// 獨立的下載 JSON 工具函式
+const downloadJsonFile = (data: unknown, fileName: string = 'export.json') => {
+  // 1. 將物件轉為格式化後的 JSON 字串（第二個參數 null, 第三個 2 代表縮排 2 格，方便閱讀）
+  const jsonString = JSON.stringify(data, null, 2)
+
+  // 2. 建立 Blob 物件，指定 MIME 類型為 application/json
+  const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' })
+
+  // 3. 建立暫時的物件 URL
+  const url = URL.createObjectURL(blob)
+
+  // 4. 建立虛擬 <a> 標籤觸發下載
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+
+  // 5. 下載後清理 DOM 與釋放記憶體
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
 
 // 狀態彈窗
 const statusDialog = ref({
