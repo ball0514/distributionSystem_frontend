@@ -306,7 +306,7 @@ function packSize(item: DistributionList) {
         (val): val is number => typeof val === 'number' && !Number.isNaN(val),
       )
       const maxVal = numbers.length > 0 ? Math.max(...numbers) : 1
-      item.pack.size = maxVal
+      item.pack.size = maxVal || 1
       break
     case '釘':
       item.pack.box = 0

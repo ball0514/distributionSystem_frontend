@@ -414,8 +414,8 @@ const typeOptions = ref([
 
 function packSize(type: string) {
   if (type === itemsList.value[0]?.type) {
-    itemEditPackSize.value = itemsList.value[0]?.pack?.size ?? 1
-    itemEditPackBox.value = itemsList.value[0]?.pack?.box ?? 0
+    itemEditPackSize.value = itemsList.value[0].pack?.size || 1
+    itemEditPackBox.value = itemsList.value[0].pack?.box || 0
     return
   }
 
@@ -432,7 +432,7 @@ function packSize(type: string) {
       itemEditPackBox.value = 0
       const quantities = recordsList.value.map((item) => item.quantity)
       const maxQuantity = quantities.length > 0 ? Math.max(...quantities) : 1
-      itemEditPackSize.value = maxQuantity
+      itemEditPackSize.value = maxQuantity || 1
       break
     case '釘':
       itemEditPackBox.value = 0
@@ -474,12 +474,12 @@ async function itemEdit(content: string, obj?: PackDetail): Promise<void> {
         size: 1,
       }
       payload.type = itemEditType.value
-      payload.pack.size = itemEditPackSize.value
-      payload.pack.box = itemEditPackBox.value
+      payload.pack.size = Number(itemEditPackSize.value)
+      payload.pack.box = Number(itemEditPackBox.value)
     } else if (content === 'packDetail') {
       payload.pack = {
-        size: itemEditPackSize.value,
-        box: itemEditPackBox.value,
+        size: Number(itemEditPackSize.value),
+        box: Number(itemEditPackBox.value),
         detail: {},
       }
 
@@ -497,8 +497,8 @@ async function itemEdit(content: string, obj?: PackDetail): Promise<void> {
     await apiClient.put('/api/items/edit', payload)
 
     if (itemsList.value[0] && itemsList.value[0].pack) {
-      itemsList.value[0].pack.box = itemEditPackBox.value
-      itemsList.value[0].pack.size = itemEditPackSize.value
+      itemsList.value[0].pack.box = Number(itemEditPackBox.value)
+      itemsList.value[0].pack.size = Number(itemEditPackSize.value)
     }
 
     statusDialog.value.type = 'success'
@@ -674,7 +674,7 @@ async function recordEdit() {
   try {
     await apiClient.put('/api/records/edit', {
       id: itemEditObject.value.record_id,
-      quantity: itemEditObject.value.quantity,
+      quantity: Number(itemEditObject.value.quantity),
       status: Number(itemEditObject.value.quantity) === 0 ? 1 : 0,
     })
 
