@@ -34,7 +34,7 @@ const isNotHome = computed(() => {
     <FirstBoxBubble v-if="isNotHome && !printItemsStore.printStatus" />
     <SearchBubble v-if="isNotHome && !printItemsStore.printStatus" />
     <PrintPage v-if="printItemsStore.printStatus" />
-    <RouterView />
+    <RouterView :key="$route.fullPath" />
   </v-app>
 </template>
 

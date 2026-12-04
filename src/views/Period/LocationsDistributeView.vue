@@ -18,11 +18,28 @@
   </v-app-bar>
 
   <v-main>
-    <p>
-      目前據點：<span class="text-display-small font-weight-bold text-primary">{{
-        locationsList[0]?.name
-      }}</span>
-    </p>
+    <div class="d-flex align-center">
+      <p>
+        目前據點：<span class="text-display-small font-weight-bold text-primary">{{
+          locationsList[0]?.name
+        }}</span>
+      </p>
+      <v-spacer />
+      <v-btn
+        variant="text"
+        class="me-4"
+        :disabled="currentIndex === 0"
+        :to="`/periods/${periodId}/locations/${previousId}/distribute`"
+        ><v-icon> mdi-chevron-left </v-icon></v-btn
+      >
+      <v-btn
+        variant="text"
+        class="ms-4"
+        :disabled="currentIndex === lastIndex"
+        :to="`/periods/${periodId}/locations/${nextId}/distribute`"
+        ><v-icon> mdi-chevron-right </v-icon></v-btn
+      >
+    </div>
     <v-tabs v-model="tab" color="primary">
       <v-tab value="fast" @click="reloadNOList">未配送快速點擊</v-tab>
       <v-tab value="one">一欄全部瀏覽</v-tab>
@@ -275,7 +292,11 @@ onMounted(() => {
 
 const tab = ref('fast')
 
-const locationsList = ref<Items[]>([])
+const currentIndex = ref<number>(0)
+const lastIndex = ref<number>(0)
+const previousId = ref<number>(0)
+const nextId = ref<number>(0)
+const locationsList = ref<Locations[]>([])
 const recordsList = ref<Records[]>([])
 const recordsNOList = ref<Records[]>([])
 
@@ -283,11 +304,21 @@ const loadLocations = async () => {
   try {
     const result = await apiClient.post('/api/locations/get', {
       periodId: periodId,
-      locationId: locationId,
+      // locationId: locationId,
     })
 
     if (result.data.success) {
-      locationsList.value = result.data.data
+      locationsList.value = result.data.data.filter(
+        (location: Locations) => location.id === Number(locationId),
+      )
+
+      currentIndex.value = result.data.data.findIndex(
+        (location: Locations) => location.id === Number(locationId),
+      )
+      lastIndex.value = result.data.data.length - 1
+
+      previousId.value = result.data.data[currentIndex.value - 1]?.id ?? 0
+      nextId.value = result.data.data[currentIndex.value + 1]?.id ?? 0
     }
   } catch (error) {
     console.error('撈取明細失敗:', error)

@@ -16,12 +16,29 @@
   </v-app-bar>
 
   <v-main>
-    <p>
-      目前品項：<span class="text-display-small font-weight-bold text-primary">{{
-        itemsList[0]?.code
-      }}</span
-      >_{{ itemsList[0]?.name }}
-    </p>
+    <div class="d-flex align-center">
+      <p>
+        目前品項：<span class="text-display-small font-weight-bold text-primary">{{
+          itemsList[0]?.code
+        }}</span
+        >_{{ itemsList[0]?.name }}
+      </p>
+      <v-spacer />
+      <v-btn
+        variant="text"
+        class="me-4"
+        :disabled="currentIndex === 0"
+        :to="`/periods/${periodId}/items/${previousId}/distribute`"
+        ><v-icon> mdi-chevron-left </v-icon></v-btn
+      >
+      <v-btn
+        variant="text"
+        class="ms-4"
+        :disabled="currentIndex === lastIndex"
+        :to="`/periods/${periodId}/items/${nextId}/distribute`"
+        ><v-icon> mdi-chevron-right </v-icon></v-btn
+      >
+    </div>
     <p>
       類型：
       <v-chip variant="flat" v-if="itemsList[0]?.type" :color="typeClass(itemsList[0]?.type)">
@@ -298,6 +315,10 @@ onMounted(() => {
 
 const tab = ref('fast')
 
+const currentIndex = ref<number>(0)
+const lastIndex = ref<number>(0)
+const previousId = ref<number>(0)
+const nextId = ref<number>(0)
 const itemsList = ref<Items[]>([])
 const itemsListObj = ref<PackDetail>({})
 const recordsList = ref<Records[]>([])
@@ -307,11 +328,11 @@ const loadItems = async () => {
   try {
     const result = await apiClient.post('/api/items/get', {
       periodId: periodId,
-      itemId: itemId,
+      // itemId: itemId,
     })
 
     if (result.data.success) {
-      const dataList = result.data.data
+      const dataList = result.data.data.filter((item: Items) => item.id === Number(itemId))
 
       itemsList.value = dataList.map((data: Items) => ({
         ...data,
@@ -323,6 +344,12 @@ const loadItems = async () => {
       if (recordsList.value.length === 0) {
         loadRecords()
       }
+
+      currentIndex.value = result.data.data.findIndex((item: Items) => item.id === Number(itemId))
+      lastIndex.value = result.data.data.length - 1
+
+      previousId.value = result.data.data[currentIndex.value - 1]?.id ?? 0
+      nextId.value = result.data.data[currentIndex.value + 1]?.id ?? 0
     }
   } catch (error) {
     console.error('撈取明細失敗:', error)
