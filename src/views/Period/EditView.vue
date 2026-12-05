@@ -44,7 +44,16 @@
 
   <template v-if="periodData.length > 0">
     <v-row class="ga-1" v-for="(type, index) in typeArray" :key="index">
-      <v-col cols="12" class="font-weight-bold">{{ type.name }}</v-col>
+      <v-col cols="12" class="d-flex align-center font-weight-bold"
+        >{{ type.name }}
+        <v-checkbox
+          label="全選"
+          :model-value="isAllSelected(type.value)"
+          :indeterminate="isIndeterminate(type.value)"
+          @update:model-value="toggleSelectAll(type.value, $event)"
+          hide-details
+        />
+      </v-col>
       <template v-for="(item, index) in periodData" :key="index">
         <v-col cols="2" align-self="center">
           <v-checkbox
@@ -70,9 +79,20 @@
       class="border"
     >
       <template v-slot:[`item.type`]="{ item }">
-        <v-chip variant="flat" v-if="item.type" :color="typeClass(item.type)">
-          {{ item.type }}
-        </v-chip>
+        <div class="d-flex align-center">
+          <v-chip variant="flat" class="me-4" v-if="item.type" :color="typeClass(item.type)">
+            {{ item.type }}
+          </v-chip>
+          <v-select
+            v-model="item.type"
+            label="類型"
+            :items="typeArray"
+            item-title="name"
+            hide-details
+            @update:model-value="packSize(item)"
+          >
+          </v-select>
+        </div>
       </template>
 
       <template
@@ -285,6 +305,30 @@ const typeArray = ref([
   { name: '地圖', value: '圖' },
 ])
 
+const isAllSelected = (typeValue: string) => {
+  return periodData.value.length > 0 && periodData.value.every((item) => item.type === typeValue)
+}
+
+// (選用) 判斷是否為「部分選取」，讓全選框顯示橫線 [-] 狀態
+const isIndeterminate = (typeValue: string) => {
+  const selectedCount = periodData.value.filter((item) => item.type === typeValue).length
+  return selectedCount > 0 && selectedCount < periodData.value.length
+}
+
+// 切換全選 / 取消全選
+const toggleSelectAll = (typeValue: string, isChecked: boolean | null) => {
+  periodData.value.forEach((element) => {
+    if (isChecked) {
+      // 全選：將所有項目設為該 type.value
+      element.type = typeValue
+    } else if (element.type === typeValue) {
+      // 取消全選：只將原本屬於該 type.value 的項目清空為 null（避免誤清其他分類）
+      element.type = null
+    }
+    packSize(element)
+  })
+}
+
 function packSize(item: DistributionList) {
   item.pack = {
     box: 0,
@@ -377,7 +421,7 @@ const headers: PeriodHeader[] = [
     sortable: true,
     headerProps: {
       class: 'bg-surface-variant text-white font-weight-bold',
-      style: 'width: 160px;',
+      style: 'min-width: 200px;width: 200px;',
     },
   },
 ]
