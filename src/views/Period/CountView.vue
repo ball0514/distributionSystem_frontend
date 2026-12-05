@@ -27,14 +27,14 @@
         variant="text"
         class="me-4"
         :disabled="currentIndex === 0"
-        :to="`/periods/${periodId}/items/${previousId}/distribute`"
+        :to="`/periods/${periodId}/items/${previousId}/count`"
         ><v-icon> mdi-chevron-left </v-icon></v-btn
       >
       <v-btn
         variant="text"
         class="ms-4"
         :disabled="currentIndex === lastIndex"
-        :to="`/periods/${periodId}/items/${nextId}/distribute`"
+        :to="`/periods/${periodId}/items/${nextId}/count`"
         ><v-icon> mdi-chevron-right </v-icon></v-btn
       >
     </div>
