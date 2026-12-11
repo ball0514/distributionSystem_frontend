@@ -60,11 +60,13 @@
         </div>
 
         <v-row class="mt-3 pa-1">
-          <v-col cols="4" class="d-flex flex-column justify-space-between">
+          <v-col cols="4" class="d-flex flex-column justify-space-between ga-2">
             <v-btn @click="buttonItemInputText('NO.')"> NO. </v-btn>
             <v-btn @click="buttonItemInputText('其')"> 其 </v-btn>
             <v-btn @click="buttonItemInputText('財')"> 財 </v-btn>
             <v-btn @click="buttonItemInputText('保')"> 保 </v-btn>
+            <v-btn @click="buttonItemInputText('管')"> 管 </v-btn>
+            <v-btn @click="buttonItemInputText('服')"> 服 </v-btn>
             <v-btn @click="buttonItemInputText('業')"> 業 </v-btn>
           </v-col>
           <v-col cols="8">
@@ -264,6 +266,10 @@ function searchItem() {
       value = searchItemInput1.value + '務' + searchItemInput2.value.padStart(2, '0') + '表'
     } else if (searchItemInput1.value.startsWith('保')) {
       value = searchItemInput1.value + '全' + searchItemInput2.value.padStart(2, '0') + '表'
+    } else if (searchItemInput1.value.startsWith('管')) {
+      value = searchItemInput1.value + '制' + searchItemInput2.value.padStart(2, '0') + '表'
+    } else if (searchItemInput1.value.startsWith('服')) {
+      value = searchItemInput1.value + '務' + searchItemInput2.value.padStart(2, '0') + '表'
     } else if (searchItemInput1.value.startsWith('業')) {
       value = searchItemInput1.value + '務' + searchItemInput2.value.padStart(2, '0') + '表'
     }
