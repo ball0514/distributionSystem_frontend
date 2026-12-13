@@ -478,7 +478,7 @@ const headers = [
   {
     title: '數量',
     value: 'quantity',
-    sortable: false,
+    sortable: true,
     headerProps: {
       class: 'bg-surface-variant text-white font-weight-bold',
       style: 'width: 100px;',

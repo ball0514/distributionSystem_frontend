@@ -368,7 +368,7 @@ const headers = [
   {
     title: '類型',
     value: 'type',
-    sortable: false,
+    sortable: true,
     headerProps: {
       class: 'bg-surface-variant text-white font-weight-bold',
       style: 'width: 120px;',
@@ -377,7 +377,7 @@ const headers = [
   {
     title: '數量',
     value: 'quantity',
-    sortable: false,
+    sortable: true,
     headerProps: {
       class: 'bg-surface-variant text-white font-weight-bold',
     },
@@ -385,7 +385,7 @@ const headers = [
   {
     title: '操作',
     value: 'actions',
-    sortable: false,
+    sortable: true,
     headerProps: {
       class: 'bg-surface-variant text-white font-weight-bold',
       style: 'width: 200px;',

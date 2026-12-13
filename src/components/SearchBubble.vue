@@ -101,6 +101,17 @@
               <v-col cols="12">
                 <v-btn block @click="buttonItemInputNumber('0')">0</v-btn>
               </v-col>
+              <v-col cols="12">
+                <v-btn
+                  v-if="periodId && result.id"
+                  variant="outlined"
+                  class="w-100 btn-primary"
+                  :to="`/periods/${periodId}/items/${result.id}/distribute`"
+                  @click="dialogSearchItem = false"
+                >
+                  前往配送
+                </v-btn>
+              </v-col>
             </v-row>
           </v-col>
         </v-row>
